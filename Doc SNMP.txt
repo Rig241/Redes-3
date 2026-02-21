@@ -1,0 +1,64 @@
+R1> enable
+R1# configure terminal
+
+! Configurar interfaz LAN1
+R1(config)# interface fastethernet 0/0
+R1(config-if)# ip address 192.168.10.1 255.255.255.0
+R1(config-if)# no shutdown
+R1(config-if)# exit
+
+! Configurar interfaz LAN2  
+R1(config)# interface fastethernet 0/1
+R1(config-if)# ip address 192.168.20.1 255.255.255.0
+R1(config-if)# no shutdown
+R1(config-if)# exit
+
+VPCS> ip 192.168.20.10 255.255.255.0 192.168.20.1
+VPCS> ping 192.168.10.1
+
+# Configurar red
+sudo ip addr flush dev ens3
+sudo ip addr add 192.168.10.10/24 dev ens3
+sudo ip link set ens3 up
+ip addr show ens3
+
+# Probar conectividad
+ping 192.168.10.1
+
+#Enrutamiento estático
+sudo ip route add default via 192.168.10.1
+
+R1# configure terminal
+
+! Configurar comunidades SNMP
+R1(config)# snmp-server community public RO
+R1(config)# snmp-server community private RW
+R1(config)# snmp-server community RO RO
+R1(config)# snmp-server community RW RW
+R1(config)# snmp-server community Prueba RO
+R1(config)# snmp-server community PruebaRW RW
+
+! Configurar información de gestión
+R1(config)# snmp-server location "Laboratorio GNS3"
+R1(config)# snmp-server contact "Estudiante - Exposicion SNMP"
+
+R1(config)# end
+R1# copy running-config startup-config
+
+R1# show snmp community
+
+#Consultas desde la VM
+#Descripcion
+snmpget -v2c -c Prueba 192.168.10.1 1.3.6.1.2.1.1.1.0
+#Nombre
+snmpget -v2c -c Prueba 192.168.10.1 1.3.6.1.2.1.1.5.0
+#Tiempo de actividad
+snmpget -v2c -c Prueba 192.168.10.1 1.3.6.1.2.1.1.3.0
+#Ubicación
+snmpget -v2c -c Prueba 192.168.10.1 1.3.6.1.2.1.1.6.0
+#Contacto
+snmpget -v2c -c Prueba 192.168.10.1 1.3.6.1.2.1.1.4.0
+#Cambiar nombre del dispositivo
+snmpset -v2c -c PruebaRW 192.168.10.1 1.3.6.1.2.1.1.5.0 s "Router_EXPO"
+#Verificar cambio
+snmpget -v2c -c Prueba 192.168.10.1 1.3.6.1.2.1.1.5.0
